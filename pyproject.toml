@@ -1,0 +1,91 @@
+[project]
+name = "agentllm"
+version = "0.1.0"
+description = "AgentLLM umbrella project - plugin-based agent framework"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "AgentLLM Team"}
+]
+keywords = ["agent", "llm", "framework", "plugin", "submodules"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+
+# Runtime dependencies for running the proxy
+dependencies = [
+    "litellm[proxy]>=1.0.0",
+]
+
+[project.optional-dependencies]
+# Development tools for the umbrella project
+dev = [
+    "nox>=2023.4.22",
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-mock>=3.10.0",
+    "mypy>=1.0.0",
+    "ruff>=0.1.0",
+]
+
+# Install all submodules in development mode
+all = [
+    "agentllm-core",
+    "agentllm-agents-rhdh",
+    "agentllm-agents-demo",
+]
+
+# For complete development setup including all tools
+full = [
+    "agentllm[all]",
+    "agentllm[dev]",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["README.md"]
+
+[tool.uv.workspace]
+members = [
+    "agentllm-core",
+    "agentllm-agents-rhdh",
+    "agentllm-agents-demo",
+]
+
+[tool.uv.sources]
+agentllm-core = { workspace = true }
+agentllm-agents-rhdh = { workspace = true }
+agentllm-agents-demo = { workspace = true }
+
+[tool.pytest.ini_options]
+# Root level tests would go here if we add any
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+ignore = ["E501"]
+
+[tool.nox]
+# Configure nox default behavior
+sessions = ["tests", "lint"]
