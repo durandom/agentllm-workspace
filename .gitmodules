@@ -1,12 +1,12 @@
 [submodule "agentllm-core"]
 	path = agentllm-core
-	url = https://github.com/durandom/agentllm-core.git
+	url = git@github.com:durandom/agentllm-core.git
 [submodule "agentllm-agents-rhdh"]
 	path = agentllm-agents-rhdh
-	url = https://github.com/durandom/agentllm-agents-rhdh.git
+	url = git@github.com:durandom/agentllm-agents-rhdh.git
 [submodule "agentllm-agents-demo"]
 	path = agentllm-agents-demo
-	url = https://github.com/durandom/agentllm-agents-demo.git
+	url = git@github.com:durandom/agentllm-agents-demo.git
 [submodule "agentllm-deploy"]
 	path = agentllm-deploy
-	url = https://github.com/durandom/agentllm-deploy.git
+	url = git@github.com:durandom/agentllm-deploy.git
