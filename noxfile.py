@@ -276,6 +276,120 @@ def proxy(session):
     )
 
 
+@nox.session(python=DEFAULT_PYTHON, name="hello", venv_backend="none")
+def hello(session):
+    """Test the running proxy with a series of requests.
+
+    Prerequisites: Proxy must be running (nox -s proxy)
+
+    Usage: nox -s hello
+    """
+    import json
+    import subprocess
+
+    print("\n🚀 Testing AgentLLM Proxy...\n")
+
+    # Check if proxy is running
+    print("1️⃣  Checking if proxy is running on port 8890...")
+    result = subprocess.run(["lsof", "-i:8890"], capture_output=True, text=True)
+
+    if result.returncode != 0:
+        print("❌ Proxy is not running!")
+        print("\n💡 Start the proxy first:")
+        print("   nox -s proxy")
+        print("\nOr run in background:")
+        print("   nox -s proxy &")
+        return
+
+    print("✅ Proxy is running!\n")
+
+    # Test 1: Health check (readiness - lightweight, doesn't test models)
+    print("2️⃣  Testing /health/readiness endpoint...")
+    result = subprocess.run(["curl", "-s", "http://localhost:8890/health/readiness"], capture_output=True, text=True)
+    try:
+        data = json.loads(result.stdout)
+        if data.get("status") == "healthy":
+            print("   ✅ Proxy is healthy and ready\n")
+        else:
+            print(f"   Response: {result.stdout}\n")
+    except Exception:
+        print(f"   Response: {result.stdout}\n")
+
+    # Test 2: List models
+    print("3️⃣  Testing /v1/models endpoint...")
+    result = subprocess.run(
+        [
+            "curl",
+            "-s",
+            "http://localhost:8890/v1/models",
+            "-H",
+            "Authorization: Bearer sk-agno-test-key-12345",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    try:
+        data = json.loads(result.stdout)
+        models = [m.get("id") for m in data.get("data", [])]
+        print(f"   Available models: {models}\n")
+    except Exception:
+        print(f"   Response: {result.stdout}\n")
+
+    # Test 3: Hello world chat completion
+    print("4️⃣  Testing chat completion with agno/demo-agent...")
+    print("   (Note: This will fail without LLM API keys configured)\n")
+
+    result = subprocess.run(
+        [
+            "curl",
+            "-s",
+            "http://localhost:8890/v1/chat/completions",
+            "-H",
+            "Authorization: Bearer sk-agno-test-key-12345",
+            "-H",
+            "Content-Type: application/json",
+            "-d",
+            json.dumps(
+                {
+                    "model": "agno/demo-agent",
+                    "messages": [{"role": "user", "content": "Hello from nox! What's your favorite color?"}],
+                    "metadata": {
+                        "user_id": "test-user-from-nox",
+                        "session_id": "test-session-123",
+                    }
+                }
+            ),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    print("   Request:")
+    print('   {"model": "agno/demo-agent", "messages": [...], "metadata": {"user_id": "test-user-from-nox", "session_id": "test-session-123"}}')
+    print("\n   Response:")
+    try:
+        data = json.loads(result.stdout)
+        if "error" in data:
+            print(f"   ❌ Error: {data['error']}")
+            if "message" in data["error"]:
+                print(f"      {data['error']['message']}")
+            print("\n   💡 Common issues:")
+            print("      - Missing GEMINI_API_KEY in environment")
+            print("      - Agent not configured properly")
+            print("      - Database not initialized")
+        elif "choices" in data:
+            content = data["choices"][0]["message"]["content"]
+            print(f"   ✅ Success! Agent responded:\n")
+            print(f"      {content}\n")
+        else:
+            print(f"   {json.dumps(data, indent=2)}")
+    except Exception as e:
+        print(f"   Raw response: {result.stdout}")
+        print(f"   Parse error: {e}")
+
+    print("\n✨ Test complete!\n")
+
+
 @nox.session(python=DEFAULT_PYTHON, name="verify-deploy")
 def verify_deploy(session):
     """Verify deployment configurations."""
